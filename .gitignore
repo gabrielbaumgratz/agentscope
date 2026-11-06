@@ -1,0 +1,13 @@
+.env
+.shots/
+.taste-skill/
+.DS_Store
+node_modules/
+.next/
+dist/
+__pycache__/
+.venv/
+*.db
+*.db-*
+.pytest_cache/
+.ruff_cache/
