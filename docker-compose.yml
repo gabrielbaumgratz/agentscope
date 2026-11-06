@@ -1,0 +1,61 @@
+# AgentScope: full stack. `docker compose up --build` then open http://localhost:3000
+x-api-env: &api-env
+  AGENTSCOPE_ENVIRONMENT: production
+  AGENTSCOPE_DATABASE_URL: postgresql://agentscope:${POSTGRES_PASSWORD:-agentscope}@postgres:5432/agentscope
+  AGENTSCOPE_REDIS_URL: redis://redis:6379/0
+  AGENTSCOPE_SECRET_KEY: ${AGENTSCOPE_SECRET_KEY:?set AGENTSCOPE_SECRET_KEY (see .env.example)}
+  AGENTSCOPE_AUTO_CREATE_TABLES: "false"   # schema is managed by Alembic
+  AGENTSCOPE_CORS_ORIGINS: '["http://localhost:3000"]'
+  AGENTSCOPE_REPLAY_PROVIDER: ${AGENTSCOPE_REPLAY_PROVIDER:-mock}
+  AGENTSCOPE_REPLAY_API_KEY: ${AGENTSCOPE_REPLAY_API_KEY:-}
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: agentscope
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentscope}
+      POSTGRES_DB: agentscope
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agentscope"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redisdata:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  api:
+    build: ./backend
+    environment: *api-env
+    ports: ["8000:8000"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  worker:
+    build: ./backend
+    command: ["python", "-m", "app.worker"]
+    environment: *api-env
+    depends_on:
+      api: { condition: service_healthy }   # waits for migrations
+
+  web:
+    build:
+      context: ./web
+      args:
+        NEXT_PUBLIC_API_URL: ${PUBLIC_API_URL:-http://localhost:8000}
+    ports: ["3000:3000"]
+    depends_on: [api]
+
+volumes:
+  pgdata:
+  redisdata:
