@@ -3,7 +3,7 @@
 Trace your AI agents. Zero dependencies, Python 3.9+.
 
 ```bash
-pip install agentscope-sdk        # or: pip install -e sdk/python
+pip install ./sdk/python           # ainda não publicado no PyPI
 ```
 
 ```python

@@ -3,7 +3,9 @@
 Trace your AI agents from Node 18+. Zero runtime dependencies.
 
 ```bash
-npm install @agentscope/sdk
+# ainda não publicado no npm: build local e instale da pasta
+cd sdk/typescript && npm install && npm run build
+npm install ./sdk/typescript   # no seu projeto
 ```
 
 ```ts

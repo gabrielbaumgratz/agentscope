@@ -31,7 +31,7 @@ export default function Settings() {
   const toggleScope = (s: string) => setScopes((x) => x.includes(s) ? x.filter((y) => y !== s) : [...x, s]);
   const canPrice = project.data?.role === "owner" || project.data?.role === "editor";
 
-  const snippet = `pip install agentscope-sdk
+  const snippet = `pip install ./sdk/python   # from the AgentScope repo
 
 import agentscope
 agentscope.init(api_key="${created ?? "asc_…"}", endpoint="${API_BASE}")
