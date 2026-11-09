@@ -79,6 +79,37 @@ jobs:
       - run: npx tsc --noEmit
       - run: npm run build
 
+  ui-quality:
+    name: ui quality (axe accessibility + first-run usability flows)
+    needs: [backend, web]
+    runs-on: ubuntu-latest
+    env:
+      AGENTSCOPE_DATABASE_URL: sqlite:///ci_ui.db
+      AGENTSCOPE_CORS_ORIGINS: '["http://localhost:3000"]'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
+      - run: pip install -e backend
+      - run: npm ci
+        working-directory: web
+      - run: npm run build
+        working-directory: web
+      - name: Start API and dashboard, seed a project
+        run: |
+          (cd backend && nohup uvicorn app.main:app --port 8000 > ../api.log 2>&1 &)
+          (cd web && nohup npx next start -p 3000 > ../web.log 2>&1 &)
+          for i in $(seq 1 30); do curl -sf localhost:8000/healthz && curl -sf -o /dev/null localhost:3000/login && break; sleep 1; done
+          python backend/scripts/seed_demo.py --traces 120
+      - run: npm run a11y
+        working-directory: web
+      - run: npm run ux
+        working-directory: web
+      - if: failure()
+        run: tail -n 40 api.log web.log
+
   e2e:
     name: e2e (Python SDK → API)
     needs: [backend, sdk-python]
@@ -103,6 +134,7 @@ jobs:
       - name: Compose smoke test
         env:
           AGENTSCOPE_SECRET_KEY: ci-secret-key-0123456789-0123456789-0123456789
+          POSTGRES_PASSWORD: ci-postgres-password
         run: |
           docker compose up -d --build --wait --wait-timeout 180
           curl -fsS http://localhost:8000/healthz
