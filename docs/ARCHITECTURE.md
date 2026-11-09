@@ -38,7 +38,7 @@
 1. API key resolves to a project (`sha256(key)` lookup; scope `ingest` required).
 2. Payload validated (Pydantic) and bounded: ≤ 500 spans per batch, ≤ 10 MB body, every JSON field clipped to 20 000 chars.
 3. Traces and spans are upserted. A late `running` event never regresses a finished span, so SDKs may send start and end events in any order.
-4. Cost = `tokens × price`, from the project's overrides or the built-in table, unless the client supplied `cost_usd`.
+4. Cost = `tokens × price`, using the prices the project defined (longest matching prefix, so "gpt-4o" also prices dated variants), unless the client supplied `cost_usd`. No price means cost 0, surfaced in the UI. Setting a price later back-fills past calls of that model that were recorded at 0.
 5. Aggregates are recomputed; the transaction commits.
 6. For every trace that is no longer running, `analyze_trace` is enqueued. The job runs detection and evaluations; it is idempotent and preserves human decisions (a resolved issue stays resolved on re-analysis).
 
@@ -58,12 +58,19 @@ Deterministic rules in `services/detection.py`, tuned through `AGENTSCOPE_*` set
 
 ## Security model
 
-- **Passwords**: scrypt (stdlib, per-user salt). Login is rate limited (in-process; 10/min per IP+email) and does constant-time-ish verification for unknown users.
-- **Sessions**: HS256 JWT, 12 h. The production config refuses to boot with the default secret.
+- **Passwords**: scrypt (stdlib, per-user salt). Login is throttled twice, in-process: 10/min per IP+email and 30/min per IP across all emails (credential stuffing); sign-up has the per-IP ceiling too. Unknown users cost one scrypt verification, so timing does not reveal accounts.
+- **Sessions**: HS256 JWT, 12 h, `exp` and `sub` required. Production refuses to boot with the default or a short (< 32 chars) secret.
 - **API keys**: 256-bit random, stored as SHA-256, shown once, revocable, bound to one project, scopes `ingest | read | admin`. A key cannot manage keys or members; a JWT cannot ingest.
-- **Authorization**: roles `viewer < editor < owner`. Viewers read; editors manage issues, evals, prices and replay; owners manage keys, members and the project. Non-members get `404`, not `403`, so project ids do not leak.
-- **Tenancy**: every query is scoped by `project_id` taken from the authenticated principal or a path param that has been authorised.
-- **Input**: schema validation, size limits, no raw SQL, no secrets in logs. Errors never leak stack traces (`500` returns a request id; details stay in logs).
+- **Authorization**: roles `viewer < editor < owner`. Viewers read; editors manage issues, evals, prices and replay; owners manage keys, members and the project. Non-members get `404`, not `403`, so project ids do not leak. Every id in a path (issue, rule, trace) is checked against the authorised project.
+- **Sharing**: removing a partner or changing their role takes effect on the very next request (access is read from the membership, not the token); a project can never be left without an owner; API keys belong to the project, so removing a person does not revoke keys they created (owners revoke keys explicitly). Covered by `backend/tests/test_partners.py`.
+- **Privacy**: no cookies and no third-party requests; the browser keeps six `localStorage` entries (session, theme, language, time range, last project, tour flag). Verified by `npm run ux`.
+- **Tenancy**: every query is scoped by `project_id` taken from the authenticated principal or an authorised path param.
+- **Input**: schema validation; trace/span ids limited to `[A-Za-z0-9._:-]` (they end up in URLs); NUL bytes rejected (query) or stripped (body) because PostgreSQL rejects them; JSON fields clipped; no raw SQL.
+- **Resource limits**: request bodies are capped on the bytes actually received (pure-ASGI middleware, so chunked uploads cannot skip it); OTLP gzip is inflated with a hard ceiling (decompression-bomb safe); batches capped at 500 spans.
+- **Headers**: API sends `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, `Permissions-Policy` and `Cache-Control: no-store` on `/v1/*`. The dashboard adds `frame-ancestors 'none'`, `base-uri`, `object-src` and `form-action` CSP directives. A full `script-src` CSP needs per-request nonces (Next injects inline scripts) and is a documented next step. Terminate TLS and add HSTS at your reverse proxy.
+- **Errors**: `500` returns a request id only; OTLP parse errors are logged, not echoed back.
+- **Dependencies**: `npm audit` / `pip-audit` are clean for everything that ships; the remaining findings are dev-only lint tooling.
+- **Verified by**: `backend/tests/test_security.py` (IDOR across tenants and projects, role escalation, key scopes, JWT forgery, SQL-injection payloads in every filter, oversize/chunked/gzip-bomb bodies, header and CORS checks), run on every CI build.
 
 ## Technical decisions
 
@@ -78,7 +85,14 @@ Deterministic rules in `services/detection.py`, tuned through `AGENTSCOPE_*` set
 | **OTLP in addition to the SDKs** | Any OpenTelemetry-instrumented app works with no SDK; GenAI semantic conventions map to llm/tool spans | OTLP/HTTP only (protobuf and JSON), no gRPC |
 | **JWT in `localStorage` for the dashboard** | Simple static client; no server-side session store | XSS-exposed. Production hardening: httpOnly cookie via a same-site proxy, plus a strict CSP |
 | **Client-rendered UI** | Auth token lives in the browser; every screen is a live query | No SSR data; first paint is a skeleton |
-| **Prices as data, not code** | Providers change prices; per-project override table | Defaults are approximate and must be reviewed |
+| **Prices are user data, nothing built in** | Provider prices change constantly; a bundled table is wrong the day after release | Cost is 0 until the user adds a price (the UI lists unpriced models to make that one click) |
+
+## Dashboard: i18n and first-run experience
+
+- **Languages**: `en`, `pt`, `es`. `web/lib/locales/en.ts` is the source of truth; `pt.ts` and `es.ts` are typed `Record<Key, string>`, so a missing translation is a compile error. The active language lives in a small external store (`useSyncExternalStore`), is remembered in `localStorage` and defaults to the browser language. Numbers, percentages and relative times use `Intl` with the active locale.
+- **Issue messages** are not stored as English sentences in the UI: the API returns structured `details` (tool, count, sequence, z-score...) and the client builds the sentence in the user's language, falling back to the server message for unknown types.
+- **Guided tour** (`components/Tour.tsx`): a data-attribute based spotlight (`data-tour="..."`), opened once per browser and replayable from Settings. It describes real elements and works on an empty account.
+- **No fake data**: the app never inserts sample content. A project with no runs shows honest zeros plus a getting-started flow that creates a real API key and polls until the first real run arrives. `backend/scripts/seed_demo.py` is an explicit, optional developer tool.
 
 ## Observability of the platform itself
 

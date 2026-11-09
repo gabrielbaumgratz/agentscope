@@ -24,7 +24,7 @@ def run(question: str):
     return reply
 ```
 
-Cost is computed server-side from the model name and token counts.
+Cost is computed server-side from the model name, the token counts and the price you set for that model in the dashboard's Settings (nothing is built in), or you can pass `cost_usd` yourself.
 
 ## API
 
