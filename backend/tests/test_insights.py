@@ -98,7 +98,9 @@ def test_baseline_anomaly(client, h):
 
 
 # ---- metrics / compare ---------------------------------------------------------
-def seed_versions(client, key):
+def seed_versions(client, key, hdr, pid):
+    for model, i, o in (("gpt-4o", 2.5, 10), ("gpt-4o-mini", 0.15, 0.6)):
+        client.put(f"/v1/projects/{pid}/prices", json={"model": model, "input_per_mtok": i, "output_per_mtok": o}, headers=hdr)
     for i in range(10):
         ver, fail = ("v1", i < 4) if True else None
         tid = f"a{i}"
@@ -117,7 +119,7 @@ def seed_versions(client, key):
 
 def test_metrics_dashboard(client, h):
     hdr, pid, key = h.setup()
-    seed_versions(client, key)
+    seed_versions(client, key, hdr, pid)
     m = client.get(f"/v1/projects/{pid}/metrics", params=WIN, headers=hdr).json()
     s = m["summary"]
     assert s["traces"] == 20 and s["errors"] == 4 and abs(s["error_rate"] - 0.2) < 1e-9
@@ -131,7 +133,7 @@ def test_metrics_dashboard(client, h):
 
 def test_compare_versions(client, h):
     hdr, pid, key = h.setup()
-    seed_versions(client, key)
+    seed_versions(client, key, hdr, pid)
     r = client.get(f"/v1/projects/{pid}/compare",
                    params={**WIN, "group_by": "prompt_version", "a": "v1", "b": "v2"}, headers=hdr)
     d = r.json()
@@ -240,6 +242,7 @@ def otlp_payload():
 
 def test_otlp_json(client, h):
     hdr, pid, key = h.setup()
+    client.put(f"/v1/projects/{pid}/prices", json={"model": "gpt-4o", "input_per_mtok": 2.5, "output_per_mtok": 10}, headers=hdr)
     r = client.post("/v1/otlp/traces", json=otlp_payload(), headers={"X-API-Key": key})
     assert r.status_code == 200, r.text
     t = client.get(f"/v1/projects/{pid}/traces/{'a' * 32}", headers=hdr).json()

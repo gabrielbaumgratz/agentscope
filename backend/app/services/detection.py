@@ -102,14 +102,14 @@ def detect(trace: Trace, spans: list[Span], cfg: Settings, baseline: Baseline | 
             out.append(Finding(
                 "repeated_failure", "high" if len(items) >= 3 else "medium",
                 f"`{name}` failed {len(items)} times: {err}",
-                fingerprint=name, span_ids=ids, details={"step": name, "count": len(items)},
+                fingerprint=name, span_ids=ids, details={"step": name, "count": len(items), "error": err},
             ))
         elif name not in looped:
             is_root = items[0].parent_span_id is None
             if not (is_root and trace.status == "error"):
                 out.append(Finding(
                     "tool_error", "low", f"`{name}` failed: {err}",
-                    fingerprint=name, span_ids=ids, details={"step": name},
+                    fingerprint=name, span_ids=ids, details={"step": name, "error": err},
                 ))
     if trace.status == "error":
         root_err = next((s.error for s in spans if s.parent_span_id is None and s.error), None)

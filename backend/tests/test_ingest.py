@@ -3,6 +3,7 @@ from tests.conftest import new_id, span
 
 def test_ingest_builds_trace_aggregates(client, h):
     hdr, pid, key = h.setup()
+    client.put(f"/v1/projects/{pid}/prices", json={"model": "gpt-4o", "input_per_mtok": 2.5, "output_per_mtok": 10}, headers=hdr)
     api = {"Authorization": f"Bearer {key}"}
     tid = new_id()
     batch = {
@@ -119,3 +120,36 @@ def test_custom_price_override(client, h):
              input_tokens=1_000_000, output_tokens=1_000_000)
     client.post("/v1/ingest", json={"spans": [s]}, headers={"X-API-Key": key})
     assert client.get(f"/v1/projects/{pid}/traces/tp", headers=hdr).json()["cost_usd"] == 30.0
+
+
+def test_no_built_in_prices_cost_is_zero_until_a_price_is_set(client, h):
+    hdr, pid, key = h.setup()
+    s = span("np", "l", "chat", "llm", model="gpt-4o", input_tokens=1_000_000, output_tokens=1_000_000)
+    client.post("/v1/ingest", json={"spans": [s]}, headers={"X-API-Key": key})
+    url = f"/v1/projects/{pid}/traces/np"
+    assert client.get(url, headers=hdr).json()["cost_usd"] == 0
+    listing = client.get(f"/v1/projects/{pid}/prices", headers=hdr).json()
+    assert listing["prices"] == [] and listing["unpriced"] == [{"model": "gpt-4o", "calls": 1, "tokens": 2_000_000}]
+    r = client.put(f"/v1/projects/{pid}/prices", json={"model": "gpt-4o", "input_per_mtok": 2, "output_per_mtok": 8}, headers=hdr)
+    assert r.json()["recomputed_spans"] == 1                       # past calls get their cost
+    assert client.get(url, headers=hdr).json()["cost_usd"] == 10.0
+    assert client.get(f"/v1/projects/{pid}/prices", headers=hdr).json()["unpriced"] == []
+
+
+def test_price_covers_dated_model_variants_and_user_cost_is_kept(client, h):
+    hdr, pid, key = h.setup()
+    client.put(f"/v1/projects/{pid}/prices", json={"model": "gpt-4o", "input_per_mtok": 1, "output_per_mtok": 1}, headers=hdr)
+    spans = [span("v", "a", "chat", "llm", model="gpt-4o-2024-08-06", input_tokens=1_000_000, output_tokens=0),
+             span("v", "b", "chat", "llm", model="gpt-4o", input_tokens=1_000_000, output_tokens=0, cost_usd=7.0)]
+    client.post("/v1/ingest", json={"spans": spans}, headers={"X-API-Key": key})
+    assert client.get(f"/v1/projects/{pid}/traces/v", headers=hdr).json()["cost_usd"] == 8.0   # 1 (dated variant) + 7 (SDK-reported)
+
+
+def test_prices_can_be_removed_and_are_validated(client, h):
+    hdr, pid, _ = h.setup()
+    url = f"/v1/projects/{pid}/prices"
+    assert client.put(url, json={"model": "m", "input_per_mtok": -1, "output_per_mtok": 1}, headers=hdr).status_code == 422
+    assert client.put(url, json={"model": "", "input_per_mtok": 1, "output_per_mtok": 1}, headers=hdr).status_code == 422
+    client.put(url, json={"model": "m", "input_per_mtok": 1, "output_per_mtok": 1}, headers=hdr)
+    assert client.delete(url, params={"model": "m"}, headers=hdr).status_code == 204
+    assert client.delete(url, params={"model": "m"}, headers=hdr).status_code == 404

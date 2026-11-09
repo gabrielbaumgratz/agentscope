@@ -1,29 +1,13 @@
-"""Model pricing (USD per 1M tokens). Built-in defaults, overridable per project."""
-from sqlalchemy import select
+"""Model pricing (USD per 1M tokens).
+
+Nothing is built in: provider prices change too often for a bundled table to stay right, so every
+project defines the prices of the models it actually uses. A price for "gpt-4o" also covers
+dated variants such as "gpt-4o-2024-08-06" (longest matching prefix wins).
+"""
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..models import ModelPrice
-
-# (input, output) USD / 1M tokens. Longest-prefix match wins. Defaults are approximate and
-# meant to be overridden through the API when provider pricing changes.
-DEFAULT_PRICES: dict[str, tuple[float, float]] = {
-    "gpt-4o-mini": (0.15, 0.60),
-    "gpt-4o": (2.50, 10.00),
-    "gpt-4.1-nano": (0.10, 0.40),
-    "gpt-4.1-mini": (0.40, 1.60),
-    "gpt-4.1": (2.00, 8.00),
-    "o4-mini": (1.10, 4.40),
-    "o3": (2.00, 8.00),
-    "claude-opus": (15.0, 75.0),
-    "claude-sonnet": (3.0, 15.0),
-    "claude-3-5-sonnet": (3.0, 15.0),
-    "claude-haiku": (1.0, 5.0),
-    "claude-3-5-haiku": (0.80, 4.0),
-    "gemini-2.5-pro": (1.25, 10.0),
-    "gemini-2.5-flash": (0.30, 2.50),
-    "gemini-2.0-flash": (0.10, 0.40),
-    "mock": (1.0, 2.0),
-}
+from ..models import ModelPrice, Span, Trace
 
 
 class PriceBook:
@@ -31,19 +15,61 @@ class PriceBook:
 
     def __init__(self, db: Session, project_id: int):
         rows = db.scalars(select(ModelPrice).where(ModelPrice.project_id == project_id)).all()
-        self.overrides = {r.model: (r.input_per_mtok, r.output_per_mtok) for r in rows}
+        self.prices = {r.model.lower(): (r.input_per_mtok, r.output_per_mtok) for r in rows}
 
     def lookup(self, model: str | None) -> tuple[float, float] | None:
-        if not model:
+        if not model or not self.prices:
             return None
-        if model in self.overrides:
-            return self.overrides[model]
         m = model.lower()
-        best = max((k for k in DEFAULT_PRICES if m.startswith(k)), key=len, default=None)
-        return DEFAULT_PRICES[best] if best else None
+        if m in self.prices:
+            return self.prices[m]
+        best = max((k for k in self.prices if m.startswith(k)), key=len, default=None)
+        return self.prices[best] if best else None
 
     def cost(self, model: str | None, input_tokens: int, output_tokens: int) -> float:
         price = self.lookup(model)
         if price is None:
             return 0.0
         return (input_tokens * price[0] + output_tokens * price[1]) / 1_000_000
+
+
+def unpriced_models(db: Session, project_id: int) -> list[dict]:
+    """Models that appear in the project's runs but have no price yet (cost shows as $0)."""
+    book = PriceBook(db, project_id)
+    rows = db.execute(
+        select(
+            Span.model, func.count(), func.sum(Span.input_tokens + Span.output_tokens),
+        ).where(Span.project_id == project_id, Span.model.is_not(None))
+        .group_by(Span.model).order_by(func.count().desc())
+    ).all()
+    return [
+        {"model": m, "calls": c, "tokens": int(t or 0)} for m, c, t in rows if book.lookup(m) is None
+    ]
+
+
+def recompute_costs(db: Session, project_id: int, model: str) -> int:
+    """After a price is set, fill in the cost of past calls that were recorded as $0.
+
+    Only spans with tokens and no cost are touched, so costs reported by the SDK stay as sent.
+    Returns the number of spans updated."""
+    book = PriceBook(db, project_id)
+    spans = db.scalars(
+        select(Span).where(
+            Span.project_id == project_id, Span.model.is_not(None),
+            (Span.cost_usd == 0) | (Span.cost_usd.is_(None)),
+            (Span.input_tokens > 0) | (Span.output_tokens > 0),
+        )
+    ).all()
+    touched: set[int] = set()
+    n = 0
+    for s in spans:
+        if book.lookup(s.model) is None or not s.model.lower().startswith(model.lower()):
+            continue
+        s.cost_usd = book.cost(s.model, s.input_tokens, s.output_tokens)
+        touched.add(s.trace_pk)
+        n += 1
+    db.flush()
+    for pk in touched:  # trace totals are the sum of their spans
+        total = db.scalar(select(func.coalesce(func.sum(Span.cost_usd), 0.0)).where(Span.trace_pk == pk))
+        db.execute(update(Trace).where(Trace.id == pk).values(cost_usd=total))
+    return n

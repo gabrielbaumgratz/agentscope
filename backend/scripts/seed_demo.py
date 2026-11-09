@@ -2,7 +2,7 @@
 
     python scripts/seed_demo.py --url http://localhost:8000 [--traces 400]
 
-Creates demo@agentscope.dev / demo-password, a project, API key, eval rules, and a week of
+Creates demo@agentscope.dev / demo-password, a project, API key, prices, eval rules, and a week of
 traces across three prompt versions with loops, failures and a latency regression.
 """
 import argparse
@@ -121,6 +121,12 @@ def main() -> None:
         {"name": "Costs under 2 cents", "kind": "max_cost_usd", "config": {"usd": 0.02}},
     ):
         c.post(f"/v1/projects/{pid}/evals/rules", json=rule, headers=auth).raise_for_status()
+
+    # AgentScope ships no price list: the demo project defines the prices of its three sample models.
+    # These are illustrative numbers for the sample data only, not current provider prices.
+    for model, i, o in (("gpt-4o", 2.5, 10.0), ("gpt-4o-mini", 0.15, 0.6), ("claude-sonnet-4", 3.0, 15.0)):
+        c.put(f"/v1/projects/{pid}/prices", json={"model": model, "input_per_mtok": i, "output_per_mtok": o},
+              headers=auth).raise_for_status()
 
     now = datetime.now(UTC)
     n = a.traces

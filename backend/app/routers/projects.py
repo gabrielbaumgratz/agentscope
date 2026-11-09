@@ -1,7 +1,6 @@
-from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Response, status
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -18,7 +17,7 @@ from ..schemas import (
     ProjectOut,
 )
 from ..security import generate_api_key
-from ..services.pricing import DEFAULT_PRICES
+from ..services.pricing import recompute_costs, unpriced_models
 
 router = APIRouter(prefix="/v1/projects", tags=["projects"])
 
@@ -84,6 +83,10 @@ def add_member(body: MemberIn, acc: Access = Depends(owner_only), db: Session = 
         )
     )
     if m:
+        if m.role == "owner" and body.role != "owner":
+            owners = db.query(Membership).filter_by(project_id=acc.project_id, role="owner").count()
+            if owners <= 1:
+                raise HTTPException(409, "Cannot demote the last owner")
         m.role = body.role
     else:
         db.add(Membership(user_id=user.id, project_id=acc.project_id, role=body.role))
@@ -139,44 +142,71 @@ def revoke_key(key_id: int, acc: Access = Depends(owner_only), db: Session = Dep
     return Response(status_code=204)
 
 
-# ---- pricing ---------------------------------------------------------------
+# ---- pricing -----------------------------------------------------------------
 class PriceIn(BaseModel):
-    model: str
-    input_per_mtok: float
-    output_per_mtok: float
+    model: str = Field(min_length=1, max_length=128)
+    input_per_mtok: float = Field(ge=0, le=100_000)
+    output_per_mtok: float = Field(ge=0, le=100_000)
 
 
 class PriceOut(PriceIn):
-    source: str
+    pass
 
 
-@router.get("/{project_id}/prices", response_model=list[PriceOut])
+class UnpricedOut(BaseModel):
+    model: str
+    calls: int
+    tokens: int
+
+
+class PricesOut(BaseModel):
+    prices: list[PriceOut]
+    unpriced: list[UnpricedOut]  # models seen in runs that still have no price
+
+
+class PriceSaved(PriceOut):
+    recomputed_spans: int
+
+
+@router.get("/{project_id}/prices", response_model=PricesOut)
 def list_prices(acc: Access = Depends(viewer), db: Session = Depends(get_db)):
-    custom = {
-        p.model: PriceOut(model=p.model, input_per_mtok=p.input_per_mtok,
-                          output_per_mtok=p.output_per_mtok, source="project")
-        for p in db.scalars(select(ModelPrice).where(ModelPrice.project_id == acc.project_id))
-    }
-    defaults = {
-        m: PriceOut(model=m, input_per_mtok=i, output_per_mtok=o, source="default")
-        for m, (i, o) in DEFAULT_PRICES.items()
-    }
-    return sorted({**defaults, **custom}.values(), key=lambda p: p.model)
+    rows = db.scalars(
+        select(ModelPrice).where(ModelPrice.project_id == acc.project_id).order_by(ModelPrice.model)
+    ).all()
+    return PricesOut(
+        prices=[
+            PriceOut(model=r.model, input_per_mtok=r.input_per_mtok, output_per_mtok=r.output_per_mtok)
+            for r in rows
+        ],
+        unpriced=unpriced_models(db, acc.project_id),
+    )
 
 
-@router.put("/{project_id}/prices", response_model=PriceOut)
+@router.put("/{project_id}/prices", response_model=PriceSaved)
 def upsert_price(body: PriceIn, acc: Access = Depends(editor), db: Session = Depends(get_db)):
+    model = body.model.strip()
     row = db.scalar(
-        select(ModelPrice).where(
-            ModelPrice.project_id == acc.project_id, ModelPrice.model == body.model
-        )
+        select(ModelPrice).where(ModelPrice.project_id == acc.project_id, ModelPrice.model == model)
     )
     if row is None:
-        row = ModelPrice(project_id=acc.project_id, model=body.model)
+        row = ModelPrice(project_id=acc.project_id, model=model)
         db.add(row)
     row.input_per_mtok, row.output_per_mtok = body.input_per_mtok, body.output_per_mtok
+    db.flush()
+    n = recompute_costs(db, acc.project_id, model)
     db.commit()
-    return PriceOut(**body.model_dump(), source="project")
+    return PriceSaved(model=model, input_per_mtok=body.input_per_mtok, output_per_mtok=body.output_per_mtok,
+                      recomputed_spans=n)
 
 
-_ = datetime  # keep import for type checkers
+@router.delete("/{project_id}/prices", status_code=204)
+def delete_price(model: str = Query(min_length=1, max_length=128), acc: Access = Depends(editor),
+                 db: Session = Depends(get_db)):
+    row = db.scalar(
+        select(ModelPrice).where(ModelPrice.project_id == acc.project_id, ModelPrice.model == model)
+    )
+    if row is None:
+        raise HTTPException(404, "Price not found")
+    db.delete(row)
+    db.commit()
+    return Response(status_code=204)

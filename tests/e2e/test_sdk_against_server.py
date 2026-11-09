@@ -49,6 +49,7 @@ def test_sdk_to_dashboard_api(server):
     key = c.post(f"/v1/projects/{pid}/api-keys", json={"name": "sdk", "scopes": ["ingest"]}, headers=auth).json()["key"]
     c.post(f"/v1/projects/{pid}/evals/rules", json={"name": "has-answer", "kind": "contains", "config": {"text": "answer"}}, headers=auth)
 
+    c.put(f"/v1/projects/{pid}/prices", json={"model": "gpt-4o", "input_per_mtok": 2.5, "output_per_mtok": 10}, headers=auth)
     agentscope.init(api_key=key, endpoint=server, environment="e2e", prompt_version="v1", flush_interval=0.1)
 
     @agentscope.tool()
