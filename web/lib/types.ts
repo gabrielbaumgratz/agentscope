@@ -54,7 +54,8 @@ export type EvalRule = { id: number; name: string; kind: string; config: Record<
 export type EvalSummary = { rule_id: number; name: string; kind: string; runs: number; passed: number; pass_rate: number | null; avg_score: number | null };
 export type ApiKey = { id: number; name: string; prefix: string; scopes: string[]; created_at: string; last_used_at: string | null; revoked_at: string | null };
 export type Member = { user_id: number; email: string; name: string; role: string };
-export type Price = { model: string; input_per_mtok: number; output_per_mtok: number; source: string };
+export type Price = { model: string; input_per_mtok: number; output_per_mtok: number };
+export type PricesOut = { prices: Price[]; unpriced: { model: string; calls: number; tokens: number }[] };
 export type Replay = {
   span_id: string; original_output: unknown; new_output: unknown; model: string; latency_ms: number;
   input_tokens: number; output_tokens: number; cost_usd: number; changed: boolean; saved_trace_id: string | null;

@@ -1,0 +1,168 @@
+// English is the source of truth: pt.ts and es.ts must define exactly the same keys (checked by the compiler).
+export const en = {
+  // common
+  "common.loading": "Loading…", "common.retry": "Retry", "common.viewAll": "View all", "common.wait": "Please wait…",
+  "common.skip": "Skip to content", "common.actions": "Actions", "error.network": "Cannot reach the AgentScope API. Is the server running?", "error.session": "Your session expired. Sign in again.", "error.badLogin": "Wrong email or password.", "error.emailTaken": "That email is already registered. Try signing in.", "error.tooMany": "Too many attempts. Wait a minute and try again.", "error.forbidden": "You don't have permission to do that.", "error.notFound": "Not found.", "error.server": "Something went wrong on the server. Try again in a moment.", "set.appearance": "Appearance and help", "set.theme": "Theme", "set.theme.system": "System", "set.theme.light": "Light", "set.theme.dark": "Dark", "set.language": "Language", "set.tourTitle": "Guided tour", "set.tourBody": "Walk through what each part of AgentScope does, step by step.", "set.tourBtn": "Replay the tour", "set.privacy": "Privacy", "set.privacyBody": "AgentScope sets no cookies and has no analytics or trackers. Your browser keeps only what the app needs to work: your sign-in, theme, language, time range, last project and whether you have seen the tour. Your data stays on the server you run it on.", "set.pricesHelp": "AgentScope has no built-in prices, because providers change them often. Add the models you use with the price your provider charges today. A price for “gpt-4o” also covers versions such as “gpt-4o-2024-08-06”. When you save a price, past calls of that model get their cost filled in.", "set.pricesNone": "No prices yet. Add the models you use to see costs.", "set.unpriced": "Models in your runs without a price", "set.unpricedRow": "{calls} calls · {tokens} tokens", "set.setPrice": "Set price", "set.removePrice": "Remove", "set.confirmRemovePrice": "Remove the price of “{model}”?", "set.recomputed": "Price saved. The cost of {n} past calls was filled in.", "set.priceSaved": "Price saved.", "set.modelPh": "e.g. gpt-4o", "set.goPrices": "Add prices", "overview.unpriced": "Cost shows $0 for {models}: no price is set for it yet.", "login.how": "Two lines of code in your agent, and it starts.", "login.free": "Free, open source, and it runs on your own machine.", "login.cta": "New here? Create a free account and try it in a minute.", "login.b1": "See the exact step where it failed", "login.b2": "Stop paying for loops", "login.b3": "Compare prompt versions with numbers, not hunches", "login.demo.caption": "Illustration: what a run with a loop looks like", "login.demo.badge": "Loop detected", "login.demo.badgeSub": "search_orders called 4 times with the same arguments", "login.demo.aria": "Animated illustration of a run timeline: the agent calls the same tool four times in a row and AgentScope flags it as a loop.",
+  "common.and": "and", "common.delete": "Delete", "common.next": "Next", "common.previous": "Previous",
+  "common.copyId": "Copy trace id", "common.copyIdAria": "Copy id {id}",
+  "lang.change": "Change language", "theme.switch": "Switch between light and dark theme", "theme.tip": "Theme",
+  "credit.madeBy": "Made by", "credit.free": "free for everyone", "credit.aria": "Made by Gabriel Baumgratz, open his portfolio",
+
+  // status, severity, roles
+  "status.ok": "Succeeded", "status.error": "Failed", "status.running": "Running",
+  "sev.critical": "Critical", "sev.high": "High", "sev.medium": "Medium", "sev.low": "Low",
+  "role.viewer": "viewer", "role.editor": "editor", "role.owner": "owner",
+
+  // navigation
+  "nav.overview": "Overview", "nav.traces": "Traces", "nav.issues": "Issues", "nav.compare": "Compare", "nav.evals": "Evals", "nav.settings": "Settings",
+  "nav.home": "AgentScope home", "nav.main": "Main", "nav.project": "Project", "nav.signout": "Sign out",
+  "range.label": "Time range", "range.24h": "24 hours", "range.7d": "7 days", "range.30d": "30 days",
+  "range.long.24h": "in the last 24 hours", "range.long.7d": "in the last 7 days", "range.long.30d": "in the last 30 days",
+
+  // table columns
+  "col.run": "Run", "col.status": "Status", "col.prompt": "Prompt", "col.model": "Model", "col.duration": "Duration", "col.steps": "Steps",
+  "col.tokens": "Tokens", "col.cost": "Cost", "col.issues": "Issues", "col.started": "Started", "col.calls": "Calls", "col.avgLatency": "Avg latency",
+  "col.errors": "Errors", "col.errorRate": "Error rate", "col.tool": "Tool", "col.severity": "Severity", "col.issue": "Issue", "col.detected": "Detected",
+
+  // overview
+  "kpi.runs": "Runs", "kpi.errorRate": "Error rate", "kpi.p95": "p95 latency", "kpi.cost": "Cost", "kpi.openIssues": "Open issues",
+  "kpi.vsPrior": "{pct} vs prior period", "kpi.noPrior": "no prior period to compare", "kpi.failedOf": "{e} of {n} failed",
+  "kpi.perRun": "{cost} per run · {tokens} tokens", "kpi.runsAffected": "{n} runs affected",
+  "chart.perDay": "per day", "chart.perHour": "per hour", "chart.aria": "{label}: {n} data points, peak {peak}",
+  "overview.loadError": "Could not load metrics.",
+  "overview.sub.never": "No runs yet. Connect your agent with the steps below and the first run will show up here.",
+  "overview.sub.empty": "No runs in this period. Try a longer range or send a new run.",
+  "overview.sub.healthy": "All runs healthy in this period.",
+  "overview.failed_one": "{n} failed run", "overview.failed_other": "{n} failed runs",
+  "overview.withIssues_one": "{n} with detected issues", "overview.withIssues_other": "{n} with detected issues",
+  "overview.inLast": "{range}", "overview.worst": "Worst", "overview.in": "in",
+  "overview.chartEmpty": "No runs in this period. The chart fills in as runs arrive.",
+  "overview.attention": "Needs attention", "overview.attentionEmpty": "No open issues. Loops, repeated failures and anomalies show up here as soon as a run finishes.",
+  "overview.models": "Models", "overview.inUse": "{n} in use", "overview.modelsEmpty": "No model calls recorded yet. Each LLM call will list its model, tokens and cost here.",
+  "overview.tools": "Tools", "overview.topByCalls": "top {n} by calls", "overview.toolsEmpty": "No tool calls recorded yet. Tools your agent calls will show their latency and failure rate here.",
+  "overview.recent": "Recent runs", "overview.recentEmpty": "No runs in this period.",
+
+  // getting started (real first-run flow)
+  "start.title": "Send your first run", "start.waitingShort": "waiting for the first run",
+  "start.s1.title": "Create an API key",
+  "start.s1.body": "The key lets your agent send data to this project. It is shown once and stored hashed.",
+  "start.createKey": "Create key", "start.keyName": "My first key", "start.copy": "Copy", "start.copied": "Copied",
+  "start.keyOnce": "Copy it now: you will not see it again.", "start.askOwner": "Ask a project owner to create a key for you.",
+  "start.s2.title": "Add two lines to your agent", "start.fromRepo": "from this repository, not on PyPI/npm yet",
+  "start.otelNote": "Any OpenTelemetry exporter works, no SDK needed",
+  "start.s3.title": "Run your agent once",
+  "start.waiting": "Waiting for your first run… this page checks every few seconds.",
+  "start.dismiss": "Done", "start.doneShort": "first run received", "start.arrived": "First run received.", "start.openTraces": "Open it in Traces",
+
+  // traces list
+  "traces.sub": "Every agent run: steps, tool calls, tokens and cost.", "traces.stateLabel": "Run state",
+  "traces.tab.all": "All", "traces.tab.error": "Failed", "traces.tab.running": "Running", "traces.tab.issues": "With issues",
+  "traces.search": "Search runs", "traces.searchPh": "Search by name or id", "traces.version": "Prompt version", "traces.allVersions": "All prompt versions",
+  "traces.count_one": "{n} run", "traces.count_other": "{n} runs",
+  "traces.noMatch": "No runs match these filters.", "traces.none": "No runs in this period. Instrument an agent with the SDK and its runs will appear here.",
+  "traces.tools": "{n} tools", "traces.range": "{a}–{b} of {total}",
+
+  // trace detail
+  "trace.run": "Run", "trace.confirmDelete": "Delete this run permanently?", "trace.delete": "Delete run",
+  "trace.issuesDetected_one": "{n} issue detected:", "trace.issuesDetected_other": "{n} issues detected:",
+  "trace.failed": "This run failed.", "trace.noIssues": "No issues detected.", "trace.started": "Started {when}", "trace.prompt": "prompt {v}",
+  "trace.inOut": "{i} in · {o} out", "trace.llmCalls": "LLM calls", "trace.toolCalls": "Tool calls", "trace.failedSteps": "Failed steps", "trace.seeTimeline": "see timeline",
+  "trace.detected": "Detected issues", "trace.selectToIsolate": "select one to isolate its steps",
+  "trace.steps_one": "{n} step", "trace.steps_other": "{n} steps", "trace.stepsTotal_one": "{n} step", "trace.stepsTotal_other": "{n} steps",
+  "trace.timeline": "Timeline", "trace.filtered": "filtered", "trace.noSteps": "This run has no recorded steps.", "trace.spans": "Steps",
+  "trace.legend": "Green: model calls · Grey: tool calls · Red: failed · Hatched: part of a detected issue.",
+  "trace.selectStep": "Select a step to inspect it.",
+  "trace.evals": "Evaluations", "trace.passedOf": "{p} of {n} passed", "trace.noEvals": "No evaluations yet. Add rules under Evals.",
+  "trace.humanRating": "Human rating", "trace.rule": "Rule", "trace.pass": "Pass", "trace.fail": "Fail",
+  "trace.io": "Input and output", "trace.input": "Input", "trace.output": "Output", "trace.wasGood": "Was this run good?", "trace.good": "Good", "trace.bad": "Bad",
+
+  // span inspector
+  "insp.kind": "Kind", "insp.failed": "Failed", "insp.spanId": "Span id", "insp.error": "Error", "insp.attributes": "Attributes",
+  "insp.replayTitle": "Replay this call", "insp.replayHint": "Re-runs this LLM call with the recorded input. Tool calls are never re-executed.",
+  "insp.systemPrompt": "System prompt", "insp.replay": "Replay", "insp.running": "Running…", "insp.changed": "output changed", "insp.same": "same output",
+  "insp.tokensInOut": "{i} in / {o} out", "insp.newOutput": "New output", "insp.openSaved": "Open the saved replay run",
+
+  // issues
+  "issue.tool_loop": "Tool loop", "issue.tool_cycle": "Call cycle", "issue.repeated_failure": "Repeated failure", "issue.tool_error": "Tool error",
+  "issue.agent_failure": "Run failed", "issue.excessive_steps": "Too many steps", "issue.empty_output": "Empty output",
+  "issue.latency_anomaly": "Slow run", "issue.token_anomaly": "Token spike", "issue.cost_anomaly": "Cost spike",
+  "issue.msg.tool_loop": "Tool `{tool}` called {count} times with identical arguments",
+  "issue.msg.tool_cycle": "Repeating tool sequence {seq} ({reps}×)",
+  "issue.msg.repeated_failure": "`{step}` failed {count} times{error}",
+  "issue.msg.tool_error": "`{step}` failed{error}",
+  "issue.msg.agent_failure": "Run failed: {error}",
+  "issue.msg.excessive_steps": "{n} LLM calls in one run",
+  "issue.msg.empty_output": "Run finished without any output",
+  "issue.msg.latency_anomaly": "Latency {value} is {z}σ above normal ({mean})",
+  "issue.msg.token_anomaly": "Token usage {value} is {z}σ above normal ({mean})",
+  "issue.msg.cost_anomaly": "Cost {value} is {z}σ above normal ({mean})",
+  "issues.open_one": "{n} open", "issues.open_other": "{n} open",
+  "issues.kinds_one": "across {n} kind of problem.", "issues.kinds_other": "across {n} kinds of problem.",
+  "issues.none": "Nothing open. Loops, repeated failures and anomalies are detected when a run finishes.",
+  "issues.stateLabel": "Issue state", "issues.tab.open": "Open", "issues.tab.resolved": "Resolved", "issues.tab.ignored": "Ignored",
+  "issues.type": "Issue type", "issues.allTypes": "All types", "issues.resolve": "Resolve", "issues.ignore": "Ignore", "issues.reopen": "Reopen",
+  "issues.empty.open": "No open issues.", "issues.empty.resolved": "No resolved issues.", "issues.empty.ignored": "No ignored issues.",
+
+  // compare
+  "cmp.sub": "Put two {what} side by side on the same period. Green means better, red worse.", "cmp.models": "models", "cmp.versions": "prompt versions",
+  "cmp.by": "Compare by", "cmp.byVersion": "Prompt version", "cmp.byModel": "Model", "cmp.baseline": "Baseline", "cmp.candidate": "Candidate",
+  "cmp.empty": "Comparing needs at least two {what} with runs in this period. Set prompt_version in agentscope.init() to tag your runs.",
+  "cmp.runsVs": "{a} vs {b} runs", "cmp.metric": "Metric", "cmp.change": "Change", "cmp.noChange": "no change", "cmp.better": "better", "cmp.worse": "worse",
+  "cmp.all": "All {what}", "cmp.version": "Version", "cmp.runs": "Runs", "cmp.success": "Success", "cmp.costRun": "Cost / run",
+  "cmp.m.success_rate": "Success rate", "cmp.m.error_rate": "Error rate", "cmp.m.latency_p50": "Latency p50", "cmp.m.latency_p95": "Latency p95",
+  "cmp.m.avg_cost_usd": "Cost per run", "cmp.m.avg_tokens": "Tokens per run", "cmp.m.avg_llm_calls": "LLM calls per run", "cmp.m.avg_tool_calls": "Tool calls per run",
+  "cmp.m.issue_rate": "Runs with issues", "cmp.m.eval_pass_rate": "Eval pass rate",
+
+  // evals
+  "eval.sub": "Rules score every finished run automatically. Pass rates cover the selected period.", "eval.rerun": "Re-run on latest 200 runs",
+  "eval.rules": "Rules", "eval.none": "No rules yet. Add one to start scoring runs.", "eval.rule": "Rule", "eval.runs": "Runs", "eval.passRate": "Pass rate",
+  "eval.disable": "Disable", "eval.enable": "Enable", "eval.confirmDelete": "Delete rule “{name}” and its results?", "eval.evaluated": "Evaluated {n} runs against {r} rules.",
+  "eval.new": "New rule", "eval.name": "Name", "eval.namePh": "Mentions the refund policy", "eval.check": "Check", "eval.add": "Add rule",
+  "eval.judgeHint": "Uses the server's configured replay provider as the judge (threshold 0.7).",
+  "eval.f.text": "Text", "eval.f.pattern": "Pattern", "eval.f.chars": "Characters", "eval.f.ms": "Milliseconds", "eval.f.usd": "USD per run", "eval.f.criteria": "Criteria",
+  "eval.kind.contains": "Output contains", "eval.kind.not_contains": "Output does not contain", "eval.kind.regex": "Output matches regex", "eval.kind.json_valid": "Output is valid JSON",
+  "eval.kind.min_length": "Minimum length", "eval.kind.max_length": "Maximum length", "eval.kind.max_latency_ms": "Latency under", "eval.kind.max_cost_usd": "Cost under",
+  "eval.kind.no_errors": "No failing steps", "eval.kind.llm_judge": "LLM judge",
+
+  // settings
+  "set.sub": "{name} · you are {role}", "set.connect": "Connect your agent",
+  "set.otel": "Any OpenTelemetry exporter works too: point OTLP/HTTP at {url} with an Authorization: Bearer key.",
+  "set.keys": "API keys", "set.keysMeta": "shown once, stored hashed", "set.copyNow": "Copy this key now. You will not see it again.",
+  "set.keysNone": "No keys yet. Create one to send runs.", "set.name": "Name", "set.key": "Key", "set.scopes": "Scopes", "set.lastUsed": "Last used", "set.never": "never",
+  "set.revokedOn": "revoked {d}", "set.revoke": "Revoke", "set.confirmRevoke": "Revoke “{name}”? Apps using it stop sending data.",
+  "set.newKey": "New key name", "set.createKey": "Create key",
+  "set.members": "Members", "set.member": "Member", "set.role": "Role", "set.remove": "Remove", "set.addByEmail": "Add by email", "set.addMember": "Add member",
+  "set.rolesHint": "The person needs an account first. Viewers read; editors manage issues, evals and replay; owners manage keys and members.",
+  "set.prices": "Model prices", "set.pricesMeta": "USD per 1M tokens · you set them", "set.input": "Input", "set.output": "Output", "set.source": "Source",
+  "set.src.project": "project", "set.src.default": "default", "set.inputLabel": "Input $/1M", "set.outputLabel": "Output $/1M", "set.savePrice": "Save price",
+
+  // login + first project
+  "login.headline": "Find out why your AI agent got stuck, failed or cost too much.",
+  "login.body": "Every run becomes a timeline: what the agent did, in what order, how long each step took and what it cost. Loops and failures are flagged for you.",
+  "login.sdkExample": "SDK example", "login.signin": "Sign in", "login.create": "Create your account", "login.createBtn": "Create account",
+  "login.email": "Email", "login.password": "Password", "login.pwHint": "At least 8 characters.",
+  "login.toRegister": "New here? Create an account", "login.toLogin": "Have an account? Sign in",
+  "home.title": "Create your first project", "home.body": "A project holds the runs of one agent or app. Next you'll get a short tour and a step-by-step guide to send your first run.",
+  "home.name": "Project name", "home.namePh": "Support agent", "home.create": "Create project",
+
+  // guided tour
+  "tour.label": "Guided tour", "tour.restart": "Guided tour", "tour.step": "Step {n} of {total}",
+  "tour.skip": "Skip tour", "tour.back": "Back", "tour.next": "Next", "tour.finish": "Done", "tour.connect": "Connect my agent",
+  "tour.welcome.title": "Welcome to AgentScope",
+  "tour.welcome.body": "A one-minute tour of what each part does. Everything you see is your own data: nothing here is sample content, so an empty screen just means nothing has arrived yet.",
+  "tour.overview.title": "Overview", "tour.overview.body": "The health of your agent at a glance: how many runs, how many failed, how fast and how much it costs, for the period you choose.",
+  "tour.traces.title": "Traces", "tour.traces.body": "Every run of your agent, step by step. Open one to see each model call and tool call on a timeline, with inputs, outputs, tokens and cost.",
+  "tour.issues.title": "Issues", "tour.issues.body": "Problems found automatically when a run ends: loops, repeated failures, runs that are unusually slow or expensive.",
+  "tour.compare.title": "Compare", "tour.compare.body": "Put two prompt versions or two models side by side and see which one is faster, cheaper and more reliable.",
+  "tour.evals.title": "Evals", "tour.evals.body": "Rules that grade every finished run, such as “the answer is valid JSON” or “costs under 2 cents”. You see the pass rate of each rule.",
+  "tour.settings.title": "Settings", "tour.settings.body": "Create API keys to connect your agent, invite teammates, set the price of each model you use, and choose theme and language. The guided tour can be replayed from here.",
+  "tour.range.title": "Time range", "tour.range.body": "Choose how far back to look. It applies to every screen.",
+  "tour.kpis.title": "Key numbers", "tour.kpis.body": "Runs, error rate, p95 latency (the slowest 5% of runs), cost and open issues. Click one to draw it in the chart below.",
+  "tour.chart.title": "Chart", "tour.chart.body": "The selected number over time. Hover to read exact values.",
+  "tour.attention.title": "Needs attention", "tour.attention.body": "The most serious open issues. Click one to jump straight to the run that has it.",
+  "tour.models.title": "Models and tools", "tour.models.body": "Which models you pay for, how fast they answer, and which tools your agent calls the most and which of them fail.",
+  "tour.recent.title": "Recent runs", "tour.recent.body": "The newest runs. Click a row to open its timeline.",
+  "tour.theme.title": "Theme", "tour.theme.body": "Switch between light and dark. By default it follows your system.",
+  "tour.language.title": "Language", "tour.language.body": "Use AgentScope in English, Portuguese or Spanish.",
+  "tour.done.title": "Now connect your agent", "tour.done.body": "Create an API key and paste two lines of code. Your first real run will appear here within seconds. You can replay this tour any time from Settings.",
+} as const;

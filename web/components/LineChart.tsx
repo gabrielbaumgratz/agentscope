@@ -1,20 +1,23 @@
 "use client";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { intlLocale, useT } from "@/lib/i18n";
 
 export type Pt = { t: string; v: number | null };
 
-function niceMax(max: number): { top: number; step: number } {
+function niceMax(max: number, integer: boolean): { top: number; step: number } {
   if (max <= 0) return { top: 4, step: 1 };
   const raw = max / 4;
   const mag = Math.pow(10, Math.floor(Math.log10(raw)));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+  let step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw)!;
+  if (integer) step = Math.max(1, Math.ceil(step)); // counts never get fractional ticks
   return { top: Math.ceil(max / step) * step, step };
 }
 
 /** One-series line chart: straight segments, 4-5 dashed gridlines, a scale, flat labels. */
-export function LineChart({ points, format, axisFormat, height = 220, bucketSeconds, label }: {
-  points: Pt[]; format: (v: number) => string; axisFormat?: (v: number) => string; height?: number; bucketSeconds: number; label: string;
+export function LineChart({ points, format, axisFormat, height = 220, bucketSeconds, label, integer = false }: {
+  points: Pt[]; format: (v: number) => string; axisFormat?: (v: number) => string; height?: number; bucketSeconds: number; label: string; integer?: boolean;
 }) {
+  const { t } = useT();
   const padL = 44, padR = 8, padT = 10, padB = 24;
   const [hover, setHover] = useState<number | null>(null);
   const [W, setW] = useState(720);
@@ -27,7 +30,7 @@ export function LineChart({ points, format, axisFormat, height = 220, bucketSeco
     return () => ro.disconnect();
   }, []);
   const vals = points.map((p) => p.v ?? 0);
-  const { top, step } = useMemo(() => niceMax(Math.max(0, ...vals)), [vals]);
+  const { top, step } = useMemo(() => niceMax(Math.max(0, ...vals), integer), [vals, integer]);
   const n = points.length;
   const x = (i: number) => padL + (n <= 1 ? (W - padL - padR) / 2 : (i * (W - padL - padR)) / (n - 1));
   const y = (v: number) => padT + (1 - v / top) * (height - padT - padB);
@@ -36,7 +39,7 @@ export function LineChart({ points, format, axisFormat, height = 220, bucketSeco
   const daily = bucketSeconds >= 86400;
   const fmtX = (iso: string) => {
     const d = new Date(iso);
-    return daily ? d.toLocaleDateString("en-US", { month: "short", day: "numeric" }) : d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return daily ? d.toLocaleDateString(intlLocale(), { month: "short", day: "numeric" }) : d.toLocaleTimeString(intlLocale(), { hour: "2-digit", minute: "2-digit", hour12: false });
   };
   // line broken at gaps (null = no data in bucket)
   const segs: string[] = [];
@@ -56,7 +59,7 @@ export function LineChart({ points, format, axisFormat, height = 220, bucketSeco
 
   return (
     <div className="chart" ref={ref} onPointerMove={onMove} onPointerLeave={() => setHover(null)} role="img"
-      aria-label={`${label}: ${points.length} data points, peak ${format(Math.max(0, ...vals))}`}>
+      aria-label={t("chart.aria", { label, n: points.length, peak: format(Math.max(0, ...vals)) })}>
       <svg viewBox={`0 0 ${W} ${height}`} width={W} height={height}>
         {ticks.map((t) => (
           <g key={t}>

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { RangeKey, useRange } from "@/lib/hooks";
-import { ISSUE_LABEL } from "@/lib/format";
+import { Key, useT } from "@/lib/i18n";
 import type { Severity, Status } from "@/lib/types";
 
 export function Mark({ size = 28 }: { size?: number }) {
@@ -17,29 +17,30 @@ export function Mark({ size = 28 }: { size?: number }) {
 }
 
 export function StatusLabel({ status }: { status: Status | string }) {
-  const label = status === "ok" ? "Succeeded" : status === "error" ? "Failed" : "Running";
-  return <span className="whitespace-nowrap"><span className={`dot ${status}`} />{label}</span>;
+  const { t } = useT();
+  return <span className="whitespace-nowrap"><span className={`dot ${status}`} />{t(`status.${status}` as Key)}</span>;
 }
 
 export function Sev({ severity }: { severity: Severity | string }) {
-  return <span className={`sev ${severity}`}>{severity[0].toUpperCase() + severity.slice(1)}</span>;
+  const { t } = useT();
+  return <span className={`sev ${severity}`}>{t(`sev.${severity}` as Key)}</span>;
 }
 
-export const IssueName = ({ type }: { type: string }) => <>{ISSUE_LABEL[type] ?? type}</>;
-
 export function Skeleton({ rows = 4, h = 14 }: { rows?: number; h?: number }) {
+  const { t } = useT();
   return (
-    <div role="status" aria-label="Loading" className="flex flex-col gap-3 py-1">
+    <div role="status" aria-label={t("common.loading")} className="flex flex-col gap-3 py-1">
       {Array.from({ length: rows }, (_, i) => <div key={i} className="skel" style={{ height: h, width: `${90 - ((i * 13) % 40)}%` }} />)}
     </div>
   );
 }
 
 export function ErrorBox({ message, retry }: { message: string; retry?: () => void }) {
+  const { t } = useT();
   return (
     <div className="error-box" role="alert">
       <span style={{ flex: 1 }}>{message}</span>
-      {retry && <button className="btn small" onClick={retry}>Retry</button>}
+      {retry && <button className="btn small" onClick={retry}>{t("common.retry")}</button>}
     </div>
   );
 }
@@ -62,9 +63,10 @@ export function Tabs<T extends string>({ value, onChange, items, label }: {
 
 export function RangeTabs() {
   const { range, setRange } = useRange();
-  const items: { id: RangeKey; label: string }[] = [{ id: "24h", label: "24 hours" }, { id: "7d", label: "7 days" }, { id: "30d", label: "30 days" }];
+  const { t } = useT();
+  const items: { id: RangeKey; label: string }[] = [{ id: "24h", label: t("range.24h") }, { id: "7d", label: t("range.7d") }, { id: "30d", label: t("range.30d") }];
   return (
-    <div className="range" role="tablist" aria-label="Time range">
+    <div className="range" role="tablist" aria-label={t("range.label")} data-tour="range">
       {items.map((it) => (
         <button key={it.id} role="tab" aria-selected={range === it.id} className="tab" onClick={() => setRange(it.id)}>{it.label}</button>
       ))}
@@ -72,11 +74,11 @@ export function RangeTabs() {
   );
 }
 
-export function Panel({ title, meta, link, children, className = "" }: {
-  title?: string; meta?: React.ReactNode; link?: { href: string; label: string }; children: React.ReactNode; className?: string;
+export function Panel({ title, meta, link, children, className = "", tour }: {
+  title?: string; meta?: React.ReactNode; link?: { href: string; label: string }; children: React.ReactNode; className?: string; tour?: string;
 }) {
   return (
-    <section className={`panel ${className}`}>
+    <section className={`panel ${className}`} data-tour={tour}>
       {title && (
         <header>
           <h2>{title}</h2>
@@ -110,17 +112,20 @@ export function IconBtn({ children, ...p }: React.ButtonHTMLAttributes<HTMLButto
 
 /** Copy-to-clipboard id chip */
 export function CopyId({ id }: { id: string }) {
+  const { t } = useT();
+  const shown = id.length > 12 ? id.slice(0, 8) + "…" : id;
   return (
     <button className="mono" style={{ background: "none", border: 0, color: "var(--text-2)", fontSize: 12, padding: 0 }}
-      title="Copy trace id" aria-label={`Copy id ${id}`}
+      title={t("common.copyId")} aria-label={`${shown} (${t("common.copyId")})`}
       onClick={() => { void navigator.clipboard?.writeText(id); }}>
-      {id.length > 12 ? id.slice(0, 8) + "…" : id}
+      {shown}
     </button>
   );
 }
 
 /** Light/dark switch. Follows the system until the user picks; the choice is remembered. */
 export function ThemeToggle({ className = "", tip = true }: { className?: string; tip?: boolean }) {
+  const { t } = useT();
   function toggle() {
     const root = document.documentElement;
     const current = root.dataset.theme ?? (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
@@ -129,11 +134,24 @@ export function ThemeToggle({ className = "", tip = true }: { className?: string
     try { localStorage.setItem("agentscope.theme", next); } catch { /* private mode */ }
   }
   return (
-    <button className={`theme-toggle ${className}`} onClick={toggle} aria-label="Switch between light and dark theme">
+    <button className={`theme-toggle ${className}`} onClick={toggle} aria-label={t("theme.switch")} data-tour="theme">
       <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden>
         <circle cx="10" cy="10" r="7" /><path d="M10 3a7 7 0 0 1 0 14z" fill="currentColor" />
       </svg>
-      {tip && <span className="tip" aria-hidden>Theme</span>}
+      {tip && <span className="tip" aria-hidden>{t("theme.tip")}</span>}
     </button>
+  );
+}
+
+/** Quiet signature: who made this, with a link to the author's portfolio. */
+export function Credit({ className = "" }: { className?: string }) {
+  const { t } = useT();
+  return (
+    <div className={`credit ${className}`}>
+      <a href="https://gabrielbaumgratz.com.br" target="_blank" rel="noopener noreferrer">
+        <span className="brand-mark" aria-hidden />
+        <span>{t("credit.madeBy")} <span className="credit-name">Gabriel Baumgratz</span> · {t("credit.free")}</span>
+      </a>
+    </div>
   );
 }

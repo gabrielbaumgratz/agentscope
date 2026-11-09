@@ -1,6 +1,7 @@
 "use client";
 import { useMemo } from "react";
 import { fmtMs } from "@/lib/format";
+import { useT } from "@/lib/i18n";
 import type { Span } from "@/lib/types";
 
 type Row = { span: Span; depth: number };
@@ -47,10 +48,11 @@ export function Waterfall({ spans, selected, onSelect, flagged }: {
     const end = Math.max(...spans.map((s) => +new Date(s.ended_at ?? s.started_at)));
     return { rows, t0, total: Math.max(end - t0, 1) };
   }, [spans]);
+  const { t } = useT();
   const ticks = [0, 0.25, 0.5, 0.75, 1];
 
   return (
-    <div className="wf" role="listbox" aria-label="Spans">
+    <div className="wf" role="listbox" aria-label={t("trace.spans")}>
       <div className="wf-axis">
         <span />
         <div className="ticks">{ticks.map((f) => <span key={f} style={{ left: `${f * 100}%` }}>{fmtMs(total * f)}</span>)}</div>
@@ -63,17 +65,17 @@ export function Waterfall({ spans, selected, onSelect, flagged }: {
         const cls = ["wf-bar", span.kind, span.status === "error" ? "error" : "", flag && span.status !== "error" ? "flag" : ""].join(" ");
         return (
           <button key={span.span_id} role="option" aria-selected={selected === span.span_id} className="wf-row"
-            onClick={() => onSelect(span.span_id)}
-            aria-label={`${span.name}, ${span.kind}, ${fmtMs(span.duration_ms)}${span.status === "error" ? ", failed" : ""}${flag ? ", " + flag : ""}`}>
+            onClick={() => onSelect(span.span_id)}>
             <div className="wf-name" style={{ paddingLeft: depth * 14 }}>
               <span className="kind"><KindIcon kind={span.kind} /></span>
               <span className="label" title={span.name}>{span.name}</span>
-              {flag && <span className="wf-flag" title={flag}>●</span>}
+              {flag && <span className="wf-flag" title={flag} aria-hidden />}
             </div>
             <div className="wf-track">
               <div className={cls} style={{ left: `${left}%`, width: `max(${width}%, 2px)` }} />
             </div>
             <div className="wf-dur">{fmtMs(span.duration_ms)}</div>
+            <span className="sr-only">{`, ${span.kind}${span.status === "error" ? ", " + t("insp.failed") : ""}${flag ? ", " + flag : ""}`}</span>
           </button>
         );
       })}

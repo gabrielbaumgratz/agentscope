@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { api } from "@/lib/api";
+import { useT } from "@/lib/i18n";
 import { fmtCost, fmtMs, fmtTokens } from "@/lib/format";
 import type { Replay, Span } from "@/lib/types";
 import { KindIcon } from "./Waterfall";
-import Link from "next/link";
 
 function text(v: unknown): string {
   if (v == null) return "";
@@ -27,6 +28,7 @@ function Messages({ value }: { value: unknown }) {
 }
 
 export function Inspector({ span, projectId, traceId, canEdit }: { span: Span; projectId: string; traceId: string; canEdit: boolean }) {
+  const { t } = useT();
   const isLlm = span.kind === "llm";
   const sys = Array.isArray((span.input as { messages?: unknown[] })?.messages)
     ? ((span.input as { messages: { role?: string; content?: string }[] }).messages.find((m) => m.role === "system")?.content ?? "") : "";
@@ -53,38 +55,38 @@ export function Inspector({ span, projectId, traceId, canEdit }: { span: Span; p
         <h2 style={{ fontSize: 16, overflowWrap: "anywhere" }}>{span.name}</h2>
       </div>
       <dl className="kv" style={{ margin: 0 }}>
-        <dt>Kind</dt><dd>{span.kind}{span.status === "error" && <span className="pill neg" style={{ marginLeft: 8 }}>Failed</span>}</dd>
-        <dt>Duration</dt><dd>{fmtMs(span.duration_ms)}</dd>
-        {span.model && <><dt>Model</dt><dd>{span.model}</dd></>}
+        <dt>{t("insp.kind")}</dt><dd>{span.kind}{span.status === "error" && <span className="pill neg" style={{ marginLeft: 8 }}>{t("insp.failed")}</span>}</dd>
+        <dt>{t("col.duration")}</dt><dd>{fmtMs(span.duration_ms)}</dd>
+        {span.model && <><dt>{t("col.model")}</dt><dd>{span.model}</dd></>}
         {(span.input_tokens > 0 || span.output_tokens > 0) && <>
-          <dt>Tokens</dt><dd>{fmtTokens(span.input_tokens)} in · {fmtTokens(span.output_tokens)} out</dd>
-          <dt>Cost</dt><dd>{fmtCost(span.cost_usd)}</dd></>}
-        <dt>Span id</dt><dd className="mono" style={{ fontSize: 12 }}>{span.span_id}</dd>
+          <dt>{t("col.tokens")}</dt><dd>{t("trace.inOut", { i: fmtTokens(span.input_tokens), o: fmtTokens(span.output_tokens) })}</dd>
+          <dt>{t("col.cost")}</dt><dd>{fmtCost(span.cost_usd)}</dd></>}
+        <dt>{t("insp.spanId")}</dt><dd className="mono" style={{ fontSize: 12 }}>{span.span_id}</dd>
       </dl>
-      {span.error && <><div className="sect-title">Error</div><pre className="codeblock mono neg">{span.error}</pre></>}
-      {span.input != null && <><div className="sect-title">Input</div><Messages value={span.input} /></>}
-      {span.output != null && <><div className="sect-title">Output</div><pre className="codeblock mono">{text(span.output)}</pre></>}
-      {Object.keys(span.attributes ?? {}).length > 0 && <><div className="sect-title">Attributes</div><pre className="codeblock mono">{text(span.attributes)}</pre></>}
+      {span.error && <><div className="sect-title">{t("insp.error")}</div><pre className="codeblock mono neg">{span.error}</pre></>}
+      {span.input != null && <><div className="sect-title">{t("trace.input")}</div><Messages value={span.input} /></>}
+      {span.output != null && <><div className="sect-title">{t("trace.output")}</div><pre className="codeblock mono">{text(span.output)}</pre></>}
+      {Object.keys(span.attributes ?? {}).length > 0 && <><div className="sect-title">{t("insp.attributes")}</div><pre className="codeblock mono">{text(span.attributes)}</pre></>}
 
       {isLlm && canEdit && (
         <>
-          <div className="sect-title" style={{ marginTop: 24 }}>Replay this call</div>
-          <p className="hint" style={{ margin: "0 0 10px" }}>Re-runs this LLM call with the recorded input. Tool calls are never re-executed.</p>
-          <div className="field" style={{ marginBottom: 10 }}><label htmlFor="rm">Model</label>
+          <div className="sect-title" style={{ marginTop: 24 }}>{t("insp.replayTitle")}</div>
+          <p className="hint" style={{ margin: "0 0 10px" }}>{t("insp.replayHint")}</p>
+          <div className="field" style={{ marginBottom: 10 }}><label htmlFor="rm">{t("col.model")}</label>
             <input id="rm" className="input mono" value={model} onChange={(e) => setModel(e.target.value)} placeholder="gpt-4o-mini" /></div>
-          <div className="field" style={{ marginBottom: 10 }}><label htmlFor="rp">System prompt</label>
+          <div className="field" style={{ marginBottom: 10 }}><label htmlFor="rp">{t("insp.systemPrompt")}</label>
             <textarea id="rp" className="textarea" rows={4} value={prompt} onChange={(e) => setPrompt(e.target.value)} /></div>
-          <button className="btn primary small" onClick={replay} disabled={busy}>{busy ? "Running…" : "Replay"}</button>
+          <button className="btn primary small" onClick={replay} disabled={busy}>{busy ? t("insp.running") : t("insp.replay")}</button>
           {err && <div className="error-box" role="alert" style={{ marginTop: 10 }}>{err}</div>}
           {res && (
             <div style={{ marginTop: 14 }}>
               <div className="muted" style={{ marginBottom: 6 }}>
-                {res.model} · {fmtMs(res.latency_ms)} · {fmtTokens(res.input_tokens)} in / {fmtTokens(res.output_tokens)} out · {fmtCost(res.cost_usd)} ·{" "}
-                {res.changed ? "output changed" : "same output"}
+                {res.model} · {fmtMs(res.latency_ms)} · {t("insp.tokensInOut", { i: fmtTokens(res.input_tokens), o: fmtTokens(res.output_tokens) })} · {fmtCost(res.cost_usd)} ·{" "}
+                {res.changed ? t("insp.changed") : t("insp.same")}
               </div>
-              <div className="sect-title" style={{ marginTop: 0 }}>New output</div>
+              <div className="sect-title" style={{ marginTop: 0 }}>{t("insp.newOutput")}</div>
               <pre className="codeblock mono">{text(res.new_output)}</pre>
-              {res.saved_trace_id && <p style={{ marginBottom: 0 }}><Link href={`/p/${projectId}/traces/${res.saved_trace_id}`} className="muted" style={{ textDecoration: "underline" }}>Open the saved replay run</Link></p>}
+              {res.saved_trace_id && <p style={{ marginBottom: 0 }}><Link href={`/p/${projectId}/traces/${res.saved_trace_id}`} className="muted" style={{ textDecoration: "underline" }}>{t("insp.openSaved")}</Link></p>}
             </div>
           )}
         </>
