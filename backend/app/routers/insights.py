@@ -1,6 +1,7 @@
 """Issues, metrics, comparison, evaluations and replay endpoints."""
-import gzip
+import logging
 import uuid
+import zlib
 from datetime import datetime, timedelta
 from typing import Literal
 
@@ -39,6 +40,7 @@ from ..services.replay import (
 )
 from .traces import get_trace_or_404
 
+log = logging.getLogger("agentscope.otlp")
 router = APIRouter(tags=["insights"])
 P = "/v1/projects/{project_id}"
 
@@ -295,11 +297,16 @@ async def otlp_traces(request: Request, key: ApiKey = Depends(ingest_key),
                       db: Session = Depends(get_db)) -> dict:
     """OTLP/HTTP trace export (protobuf or JSON). Point any OTel exporter here."""
     raw = await request.body()
+    limit = get_settings().max_body_bytes
     if request.headers.get("content-encoding") == "gzip":
+        # bounded inflate: a tiny gzip must not expand into gigabytes (decompression bomb)
+        d = zlib.decompressobj(wbits=31)
         try:
-            raw = gzip.decompress(raw)
-        except OSError as e:
+            raw = d.decompress(raw, limit)
+        except zlib.error as e:
             raise HTTPException(400, "Invalid gzip body") from e
+        if d.unconsumed_tail:
+            raise HTTPException(413, "Payload too large")
     ctype = request.headers.get("content-type", "")
     try:
         if "json" in ctype:
@@ -311,8 +318,9 @@ async def otlp_traces(request: Request, key: ApiKey = Depends(ingest_key),
         batch = otlp_to_batch(data)
     except HTTPException:
         raise
-    except Exception as e:
-        raise HTTPException(400, f"Malformed OTLP payload: {e}") from e
+    except Exception as e:  # details stay in the log, not in the response
+        log.warning("malformed OTLP payload: %s", e)
+        raise HTTPException(400, "Malformed OTLP payload") from e
     if len(batch.spans) > get_settings().max_batch_spans * 4:
         raise HTTPException(413, "Batch too large")
     result: IngestResult = ingest_batch(db, key.project_id, batch)

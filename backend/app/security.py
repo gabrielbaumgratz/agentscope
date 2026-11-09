@@ -43,7 +43,7 @@ def create_access_token(user_id: int) -> str:
 
 def decode_access_token(token: str) -> int | None:
     try:
-        data = jwt.decode(token, get_settings().secret_key, algorithms=["HS256"])
+        data = jwt.decode(token, get_settings().secret_key, algorithms=["HS256"], options={"require": ["exp", "sub"]})
         return int(data["sub"])
     except (jwt.PyJWTError, KeyError, ValueError):
         return None

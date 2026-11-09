@@ -19,7 +19,8 @@ class Settings(BaseSettings):
     allow_registration: bool = True
     auto_create_tables: bool = True  # dev/test convenience; production uses Alembic
     max_body_bytes: int = 10_000_000
-    login_attempts_per_minute: int = 10
+    login_attempts_per_minute: int = 10  # per IP + email
+    ip_attempts_per_minute: int = 30  # per IP, any email (credential stuffing)
 
     # ingest limits
     max_batch_spans: int = 500
@@ -42,8 +43,8 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _check_production(self) -> "Settings":
-        if self.environment == "production" and self.secret_key == DEV_SECRET:
-            raise ValueError("AGENTSCOPE_SECRET_KEY must be set in production")
+        if self.environment == "production" and (self.secret_key == DEV_SECRET or len(self.secret_key) < 32):
+            raise ValueError("AGENTSCOPE_SECRET_KEY must be set in production (at least 32 characters)")
         return self
 
 

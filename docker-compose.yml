@@ -1,7 +1,7 @@
 # AgentScope: full stack. `docker compose up --build` then open http://localhost:3000
 x-api-env: &api-env
   AGENTSCOPE_ENVIRONMENT: production
-  AGENTSCOPE_DATABASE_URL: postgresql://agentscope:${POSTGRES_PASSWORD:-agentscope}@postgres:5432/agentscope
+  AGENTSCOPE_DATABASE_URL: postgresql://agentscope:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (see .env.example)}@postgres:5432/agentscope
   AGENTSCOPE_REDIS_URL: redis://redis:6379/0
   AGENTSCOPE_SECRET_KEY: ${AGENTSCOPE_SECRET_KEY:?set AGENTSCOPE_SECRET_KEY (see .env.example)}
   AGENTSCOPE_AUTO_CREATE_TABLES: "false"   # schema is managed by Alembic
@@ -14,7 +14,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: agentscope
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-agentscope}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD (see .env.example)}
       POSTGRES_DB: agentscope
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:

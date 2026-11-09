@@ -3,11 +3,24 @@ import re
 from datetime import datetime
 from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 SpanKind = Literal["agent", "llm", "tool", "retriever", "chain", "custom"]
 SpanStatus = Literal["ok", "error", "running"]
 _EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+# ids end up in URLs and logs: plain tokens only (hex, uuid, slug-like)
+ID_PATTERN = r"^[A-Za-z0-9._:-]+$"
+
+
+def strip_nul(v):
+    """PostgreSQL rejects NUL in text; drop it from every string of an untrusted payload."""
+    if isinstance(v, str):
+        return v.replace("\x00", "")
+    if isinstance(v, list):
+        return [strip_nul(x) for x in v]
+    if isinstance(v, dict):
+        return {strip_nul(k): strip_nul(x) for k, x in v.items()}
+    return v
 
 
 class ORM(BaseModel):
@@ -89,9 +102,9 @@ class ApiKeyCreated(ApiKeyOut):
 
 # ---- ingest ----------------------------------------------------------------
 class SpanIn(BaseModel):
-    span_id: str = Field(min_length=1, max_length=64)
-    trace_id: str = Field(min_length=1, max_length=64)
-    parent_span_id: str | None = Field(default=None, max_length=64)
+    span_id: str = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    trace_id: str = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
+    parent_span_id: str | None = Field(default=None, max_length=64, pattern=ID_PATTERN)
     name: str = Field(min_length=1, max_length=255)
     kind: SpanKind = "custom"
     status: SpanStatus = "ok"
@@ -109,7 +122,7 @@ class SpanIn(BaseModel):
 
 
 class TraceIn(BaseModel):
-    trace_id: str = Field(min_length=1, max_length=64)
+    trace_id: str = Field(min_length=1, max_length=64, pattern=ID_PATTERN)
     name: str | None = Field(default=None, max_length=255)
     environment: str | None = Field(default=None, max_length=64)
     prompt_version: str | None = Field(default=None, max_length=64)
@@ -124,6 +137,11 @@ class TraceIn(BaseModel):
 class IngestBatch(BaseModel):
     traces: list[TraceIn] = []
     spans: list[SpanIn] = []
+
+    @model_validator(mode="before")
+    @classmethod
+    def _clean(cls, data):
+        return strip_nul(data) if isinstance(data, dict) else data
 
 
 class IngestResult(BaseModel):
