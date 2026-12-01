@@ -17,6 +17,14 @@ Cada passo, ferramenta, token e centavo de cada execução. Loops e falhas avisa
 
 <br>
 
+<a href="docs/video/motion.mp4"><img src="docs/video/motion.gif" alt="Animação de apresentação do AgentScope: do prompt ao loop detectado, em tipografia animada com telas do produto" width="920"></a>
+
+**✦ O AgentScope em 47 segundos** · [abrir a animação em MP4](docs/video/motion.mp4)
+
+<sub>Animação feita com Remotion (pasta <code>video/</code>); os números dos painéis animados são ilustrativos.</sub>
+
+<br><br>
+
 <a href="docs/video/demo.mp4"><img src="docs/video/demo.gif" alt="Vídeo de demonstração: tela inicial, criação de conta, tour guiado, primeira execução chegando, loop detectado na linha do tempo, painel, comparação e configurações" width="920"></a>
 
 **▶ Veja funcionando** (1 min 40 s) · [abrir o vídeo em MP4](docs/video/demo.mp4)
@@ -541,7 +549,8 @@ sdk/typescript/   SDK TypeScript
 web/              Dashboard em Next.js
 examples/         Exemplos prontos de instrumentação
 tests/e2e/        Teste de ponta a ponta: SDK → servidor → API
-docs/             Arquitetura, logo, prints e vídeo
+video/            Animação de apresentação (Remotion)
+docs/             Arquitetura, logo, prints e vídeos
 AGENTS.md         Guia para agentes de código (Claude Code, Codex, Antigravity)
 ```
 
@@ -556,7 +565,10 @@ Sendo direto sobre o que ainda não tem:
 - **Streaming do Anthropic** não é rastreado pelo SDK. O do OpenAI é.
 - **Tradução** cobre a interface do dashboard. Mensagens de erro vindas direto da API e a documentação técnica continuam em inglês, e o README existe em português e inglês.
 - **Preços:** o AgentScope não traz lista de preços. Modelo sem preço cadastrado mostra custo $0 (e avisa na Visão geral e em Configurações) até você cadastrar.
-- **Licença** ainda não definida.
+
+## Licença
+
+[MIT](LICENSE): pode usar, modificar e distribuir, mantendo o aviso de autoria.
 
 ---
 

@@ -17,6 +17,14 @@ Every step, tool call, token and cent of each run. Loops and failures flagged th
 
 <br>
 
+<a href="docs/video/motion.mp4"><img src="docs/video/motion.gif" alt="AgentScope intro animation: from the prompt to the detected loop, with animated type and product screens" width="920"></a>
+
+**✦ AgentScope in 47 seconds** (in Portuguese) · [open the animation as MP4](docs/video/motion.mp4)
+
+<sub>Animation made with Remotion (<code>video/</code> folder); numbers on the animated panels are illustrative.</sub>
+
+<br><br>
+
 <a href="docs/video/demo.mp4"><img src="docs/video/demo.gif" alt="Demo video: landing screen, sign-up, guided tour, first run arriving, loop detected on the timeline, dashboard, comparison and settings" width="920"></a>
 
 **▶ See it working** (1 min 40 s, captions in Portuguese) · [open the MP4](docs/video/demo.mp4)
@@ -196,7 +204,8 @@ sdk/typescript/   @agentscope/sdk
 web/              Next.js dashboard
 examples/         Runnable instrumentation examples
 tests/e2e/        SDK → server end-to-end test
-docs/             Architecture, logo, screenshots and demo video
+video/            Intro animation (Remotion)
+docs/             Architecture, logo, screenshots and videos
 AGENTS.md         Guide for coding agents (Claude Code, Codex, Antigravity)
 ```
 
@@ -208,7 +217,10 @@ AGENTS.md         Guide for coding agents (Claude Code, Codex, Antigravity)
 - The dashboard session lives in `localStorage`; an `httpOnly` cookie is the production-grade choice.
 - Anthropic streaming is not traced by the SDK; OpenAI streaming is.
 - Models without a price show cost $0 until you add one (the dashboard tells you).
-- No license file yet.
+
+## License
+
+[MIT](LICENSE): use, modify and distribute it, keeping the copyright notice.
 
 ---
 
