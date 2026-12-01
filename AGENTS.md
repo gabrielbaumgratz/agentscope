@@ -31,9 +31,10 @@ cd backend && pytest && ruff check app tests alembic          # 76 testes (42 de
 cd sdk/python && PYTHONPATH=. pytest                            # 13 testes
 cd sdk/typescript && npm install && npm test                    # 9 testes
 PYTHONPATH="backend;sdk/python" pytest tests/e2e                # use ':' no macOS/Linux
-cd web && npm run lint && npx tsc --noEmit && npm run build
+cd web && npm run lint && npm run typecheck && npm run build
 cd web && npm run a11y                                          # axe + foco por teclado; exige API e dashboard no ar
 cd web && npm run ux                                            # fluxos de uso, cookies, terceiros, preços; cria conta descartável
+cd web && npm run screenshots && npm run demo-video             # refaz prints e vídeo do README (seed de exemplo + ffmpeg)
 ```
 
 ## Mapa do código
@@ -47,6 +48,7 @@ cd web && npm run ux                                            # fluxos de uso,
 | `web/` | Dashboard Next.js (App Router). Telas client-side em `web/app/p/[projectId]/` |
 | `web/lib/locales/` | Traduções `en.ts` (fonte), `pt.ts`, `es.ts` |
 | `docs/ARCHITECTURE.md` | Decisões técnicas e modelo de dados |
+| `video/` | Motion graphics em Remotion (`npm install`, `npm run studio`, `npm run render` gera `docs/video/motion.mp4`) |
 
 ## Regras do projeto
 
