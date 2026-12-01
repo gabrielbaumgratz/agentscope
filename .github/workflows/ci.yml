@@ -43,7 +43,7 @@ jobs:
         run: pytest --cov=app --cov-report=term-missing
 
   sdk-python:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # newer runner images no longer ship Python 3.9, which the SDK supports
     strategy:
       matrix: { python: ["3.9", "3.12"] }
     defaults: { run: { working-directory: sdk/python } }
@@ -76,13 +76,13 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
       - run: npm run lint
-      - run: npx tsc --noEmit
+      - run: npm run typecheck   # generates Next route types first
       - run: npm run build
 
   ui-quality:
     name: ui quality (axe accessibility + first-run usability flows)
     needs: [backend, web]
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04   # ships Google Chrome, used by the axe and usability scripts
     env:
       AGENTSCOPE_DATABASE_URL: sqlite:///ci_ui.db
       AGENTSCOPE_CORS_ORIGINS: '["http://localhost:3000"]'
@@ -132,11 +132,17 @@ jobs:
       - uses: docker/build-push-action@v6
         with: { context: web, push: false, cache-from: type=gha, cache-to: "type=gha,mode=max" }
       - name: Compose smoke test
+        id: smoke
         env:
           AGENTSCOPE_SECRET_KEY: ci-secret-key-0123456789-0123456789-0123456789
           POSTGRES_PASSWORD: ci-postgres-password
         run: |
           docker compose up -d --build --wait --wait-timeout 180
           curl -fsS http://localhost:8000/healthz
-          curl -fsS -o /dev/null http://localhost:3000/login
+          curl -fsS --retry 20 --retry-delay 3 --retry-all-errors -o /dev/null http://localhost:3000/login
           docker compose down -v
+      - if: failure()
+        env:
+          AGENTSCOPE_SECRET_KEY: ci-secret-key-0123456789-0123456789-0123456789
+          POSTGRES_PASSWORD: ci-postgres-password
+        run: docker compose logs --tail 80

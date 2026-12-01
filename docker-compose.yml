@@ -44,6 +44,7 @@ services:
   worker:
     build: ./backend
     command: ["python", "-m", "app.worker"]
+    healthcheck: { disable: true }   # no HTTP server here; the image healthcheck is for the API
     environment: *api-env
     depends_on:
       api: { condition: service_healthy }   # waits for migrations
