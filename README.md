@@ -17,9 +17,11 @@ Cada passo, ferramenta, token e centavo de cada execução. Loops e falhas avisa
 
 <br>
 
-<img src="docs/screenshots/overview-dark.png" alt="Visão geral do AgentScope: métricas, gráfico de execuções e problemas detectados" width="920">
+<a href="docs/video/demo.mp4"><img src="docs/video/demo.gif" alt="Vídeo de demonstração: tela inicial, criação de conta, tour guiado, primeira execução chegando, loop detectado na linha do tempo, painel, comparação e configurações" width="920"></a>
 
-<sub>Os prints usam dados de exemplo do script opcional <code>backend/scripts/seed_demo.py</code>. O AgentScope nunca cria dados falsos: uma conta nova começa vazia.</sub>
+**▶ Veja funcionando** (1 min 40 s) · [abrir o vídeo em MP4](docs/video/demo.mp4)
+
+<sub>Gravado no app rodando. A primeira execução é enviada de verdade durante a gravação; o painel com histórico e os prints usam dados de exemplo do script opcional <code>backend/scripts/seed_demo.py</code>. O AgentScope nunca cria dados falsos: uma conta nova começa vazia.</sub>
 
 </div>
 
@@ -31,6 +33,7 @@ Cada passo, ferramenta, token e centavo de cada execução. Loops e falhas avisa
   <a href="#instale-em-1-minuto">Instalar</a> ·
   <a href="#instalar-com-ia-o-jeito-mais-fácil">Instalar com IA</a> ·
   <a href="#o-que-é">O que é</a> ·
+  <a href="docs/video/demo.mp4">Vídeo</a> ·
   <a href="#o-que-ele-faz-com-prints">Prints</a> ·
   <a href="#como-usar">Como usar</a> ·
   <a href="#usando-com-o-claude-code">Claude Code</a> ·
@@ -130,6 +133,12 @@ Um `docker compose up` ou, sem Docker, só Python e Node com SQLite. Ou peça pa
 </table>
 
 ## O que ele faz, com prints
+
+### Visão geral
+
+A saúde do agente em uma tela: execuções, taxa de erro, latência, custo e problemas abertos. Clique em um número para vê-lo no gráfico.
+
+<img src="docs/screenshots/overview-dark.png" alt="Visão geral do AgentScope: métricas, gráfico de execuções e problemas detectados" width="900">
 
 ### Linha do tempo de cada execução
 
@@ -516,6 +525,9 @@ cd sdk/typescript && npm test                                # 9 testes
 PYTHONPATH="backend;sdk/python" pytest tests/e2e             # SDK -> servidor real -> API
 cd web && npm run lint && npm run build
 cd web && npm run a11y                                       # acessibilidade (axe, WCAG 2.2 AA), com API e dashboard rodando
+cd web && npm run ux                                         # fluxos de uso, cookies, terceiros e preços
+cd web && npm run screenshots                                # refaz os prints do README (com os dados de exemplo)
+cd web && npm run demo-video                                 # regrava o vídeo (precisa de ffmpeg)
 ```
 
 No Linux ou macOS, troque o `;` por `:` no `PYTHONPATH`. O pipeline de CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda tudo isso, a suíte do backend também contra PostgreSQL, a checagem das migrations e um teste de fumaça do Docker Compose.
@@ -529,7 +541,7 @@ sdk/typescript/   SDK TypeScript
 web/              Dashboard em Next.js
 examples/         Exemplos prontos de instrumentação
 tests/e2e/        Teste de ponta a ponta: SDK → servidor → API
-docs/             Arquitetura, logo e prints
+docs/             Arquitetura, logo, prints e vídeo
 AGENTS.md         Guia para agentes de código (Claude Code, Codex, Antigravity)
 ```
 

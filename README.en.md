@@ -17,9 +17,11 @@ Every step, tool call, token and cent of each run. Loops and failures flagged th
 
 <br>
 
-<img src="docs/screenshots/overview-dark.png" alt="AgentScope overview: metrics, runs chart and detected issues" width="920">
+<a href="docs/video/demo.mp4"><img src="docs/video/demo.gif" alt="Demo video: landing screen, sign-up, guided tour, first run arriving, loop detected on the timeline, dashboard, comparison and settings" width="920"></a>
 
-<sub>Screenshots use sample data from the optional <code>backend/scripts/seed_demo.py</code>. AgentScope itself never creates fake data: a new account starts empty.</sub>
+**▶ See it working** (1 min 40 s, captions in Portuguese) · [open the MP4](docs/video/demo.mp4)
+
+<sub>Recorded on the running app. The first run is really sent during the recording; the dashboard with history and the screenshots use sample data from the optional <code>backend/scripts/seed_demo.py</code>. AgentScope itself never creates fake data: a new account starts empty.</sub>
 
 </div>
 
@@ -60,7 +62,13 @@ AgentScope is a **security camera for that chain**. Each run becomes a *trace*, 
 - **Ingest** with the Python SDK, the TypeScript SDK, or any OpenTelemetry exporter (OTLP/HTTP).
 - **Auth**: users with roles (viewer / editor / owner) and per-project API keys with scopes.
 
+<img src="docs/screenshots/overview-dark.png" alt="AgentScope overview: metrics, runs chart and detected issues" width="900">
+
 <img src="docs/screenshots/trace-dark.png" alt="Trace timeline with a detected loop" width="900">
+
+<img src="docs/screenshots/compare-dark.png" alt="Prompt version comparison" width="900">
+
+<img src="docs/screenshots/settings-dark.png" alt="Settings: theme, language, API keys, members and model prices" width="900">
 
 ---
 
@@ -188,7 +196,7 @@ sdk/typescript/   @agentscope/sdk
 web/              Next.js dashboard
 examples/         Runnable instrumentation examples
 tests/e2e/        SDK → server end-to-end test
-docs/             Architecture, logo and screenshots
+docs/             Architecture, logo, screenshots and demo video
 AGENTS.md         Guide for coding agents (Claude Code, Codex, Antigravity)
 ```
 
